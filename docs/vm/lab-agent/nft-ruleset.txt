@@ -1,0 +1,23 @@
+table inet labo {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		iif "lo" accept
+		ct state established,related accept
+		ip saddr 192.168.128.1 tcp dport 22 accept
+		ip saddr 192.168.128.10 accept
+		icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert } accept
+	}
+
+	chain output {
+		type filter hook output priority filter; policy drop;
+		oif "lo" accept
+		ct state established,related accept
+		ip daddr 192.168.128.10 accept
+		ip daddr 192.168.128.1 tcp dport 8090 accept
+		icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert } accept
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+	}
+}

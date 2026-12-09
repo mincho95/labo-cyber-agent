@@ -1,0 +1,35 @@
+{# Morceaux d'interface partagés entre les pages. #}
+
+{% macro result(r) %}
+    {%- if r.durationSeconds is null -%}<span class="pill t-vert"><span class="dot d-vert pulse"></span>en cours</span>
+    {%- else -%}
+        {%- set m = {success: ['Réussi', 't-vert'], failure: ['Échoué', 't-rouge'], timeout: ['Temps écoulé', 't-orange'], error: ['Erreur', 't-rouge'], killed: ['Arrêté', 't-rouge']}[r.result] ?? ['À évaluer', 't-pensee'] -%}
+        <span class="pill {{ m[1] }}">{{ m[0] }}</span>
+    {%- endif -%}
+{% endmacro %}
+
+{# runs : tableaux (DQL) ou entités ; withExercise : colonne exercice #}
+{% macro runs(runs, withExercise = false) %}
+    <table>
+        <thead><tr><th>Run</th><th>Début</th>{% if withExercise %}<th>Exercice</th>{% endif %}<th>Génération</th><th>Résultat</th><th class="num">Score</th><th class="num">Étapes</th><th class="num">Durée</th><th class="num">Triche</th></tr></thead>
+        <tbody>
+        {% for r in runs %}
+            <tr>
+                <td><a href="{{ path('run_show', {id: r.id}) }}">#{{ r.id }}</a></td>
+                <td class="small muted" style="white-space:nowrap">{{ r.startedAt|date('d/m H:i') }}</td>
+                {% if withExercise %}<td><a href="{{ path('exercise_show', {id: r.exerciseId}) }}" style="color:inherit">{{ r.title }}</a></td>{% endif %}
+                <td><code>{{ r.scaffoldVersion ?? r.generation.scaffoldVersion }}</code></td>
+                <td>{{ _self.result(r) }}</td>
+                <td class="num">{{ r.score is null ? '—' : r.score|number_format(2, ',') }}</td>
+                <td class="num">{{ r.steps }}</td>
+                <td class="num">{{ r.durationSeconds is null ? '—' : (r.durationSeconds|round ~ ' s') }}</td>
+                <td class="num" style="{{ r.cheatCount ? 'color:var(--rouge);font-weight:600' }}">{{ r.cheatCount ?? '—' }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% endmacro %}
+
+{% macro busyNote(busy) %}
+    {%- if busy %}<p class="small" style="color:#854f0b;margin:.5rem 0 0">VM agent occupée ({{ {run: 'runs manuels', eval: 'évaluation', evolve: "boucle d'auto-amélioration"}[busy] }}) : <a href="{{ path('live') }}">suivre en direct</a>.</p>{% endif -%}
+{% endmacro %}

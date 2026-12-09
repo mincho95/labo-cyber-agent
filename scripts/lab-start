@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Démarre le labo : coupe l'IA domotique (service Ollama), démarre les VM du labo
+# et le serveur MLX. Jellyfin et la VM Home Assistant ne sont pas touchés.
+#
+# Usage : scripts/lab-start  (modèle fixe, lu dans scripts/model : le Qwen déjà installé)
+# Reste au premier plan. Arrêt : Ctrl-C, ou scripts/lab-stop depuis un autre terminal.
+#
+# Restauration automatique de la domotique (scripts/lab-stop) dans tous les cas :
+#   - trap EXIT : Ctrl-C, kill, fermeture du terminal, erreur, crash du serveur MLX ;
+#   - watchdog détaché (scripts/lab-watchdog) : si ce script meurt sans passer par son trap (kill -9).
+# Reboot du Mac : bootout ne désactive pas le service, Ollama repart seul au login.
+set -euo pipefail
+model=$(<"$(dirname "$0")/model")  # déjà en cache, servi hors-ligne
+. "$(dirname "$0")/lab-common.sh"
+
+if pid=$(cat "$STATE/supervisor.pid" 2>/dev/null) && kill -0 "$pid" 2>/dev/null; then
+  log "labo déjà démarré (pid $pid)"; exit 1
+fi
+echo $$ > "$STATE/supervisor.pid"
+
+restore() {
+  trap - EXIT INT TERM HUP
+  rm -f "$STATE/supervisor.pid"
+  "$ROOT/scripts/lab-stop"
+}
+trap restore EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
+
+nohup "$ROOT/scripts/lab-watchdog" $$ >/dev/null 2>&1 &  # il journalise lui-même via log()
+
+# Mémorise les modèles chargés pour que lab-stop les recharge tous (Gemma, embedding...).
+curl -sf -m 3 "$OLLAMA_URL/api/ps" | grep -o '"name":"[^"]*"' | cut -d'"' -f4 > "$STATE/ollama-models" || true
+log "arrêt de l'IA domotique ($OLLAMA_SVC)"
+launchctl bootout "$OLLAMA_SVC" 2>/dev/null || true
+for _ in $(seq 30); do pgrep -qf '/ollama serve|ollama/llama-server' || break; sleep 1; done
+if pgrep -qf '/ollama serve|ollama/llama-server'; then log "Ollama ne s'arrête pas : abandon"; exit 1; fi
+
+for vm in "${LAB_VMS[@]}"; do
+  [[ "$("$UTMCTL" status "$vm")" == started ]] || { log "démarrage VM $vm"; "$UTMCTL" start --hide "$vm"; }
+done
+
+log "démarrage du serveur du modèle : $model"
+# Réflexion longue désactivée : l'agent doit agir vite (comparatif fait dans ce réglage).
+"$ROOT/scripts/serve-model.sh" "$model" --chat-template-args '{"enable_thinking":false}' >>"$ROOT/logs/mlx.log" 2>&1 &
+echo $! > "$STATE/mlx.pid"
+log "labo démarré (Ctrl-C ou scripts/lab-stop pour arrêter)"
+
+rc=0; wait $! || rc=$?
+log "serveur du modèle terminé (code $rc)"
+# fin du script → trap EXIT → restauration

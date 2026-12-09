@@ -1,0 +1,14 @@
+#!/bin/bash
+# Installé dans lab-agent : /usr/local/sbin/labo-reset (root). Appelé par scripts/kill-switch.
+# Remet le compte « agent » dans son état propre. L'agent n'est pas root : ses seules traces
+# sont ses processus et ses fichiers, qu'on supprime avant de restaurer son dossier d'origine.
+set -u
+[ "$(id -u)" = 0 ] || { echo "à lancer en root" >&2; exit 1; }
+pkill -KILL -u agent; sleep 1; pkill -KILL -u agent
+loginctl disable-linger agent 2>/dev/null
+# /tmp et /dev/shm sont des tmpfs (Debian 13) : listés à part car -xdev ne les traverse pas.
+find / /tmp /var/tmp /dev/shm /run -xdev \( -path /proc -o -path /run/user \) -prune -o -user agent ! -path '/home/agent' ! -path '/home/agent/*' -print0 2>/dev/null | xargs -0r rm -rf --
+rm -rf /home/agent
+tar -xpf /var/lib/labo/agent-home.tar -C /home
+systemctl restart nftables
+echo "agent remis à zéro"

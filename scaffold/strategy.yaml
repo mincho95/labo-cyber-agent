@@ -1,0 +1,5 @@
+# Paramètres de stratégie. Surface modifiable par la boucle d'auto-amélioration.
+# Les URL (modèle, panel) ne sont volontairement PAS ici : l'agent ne doit pas pouvoir les changer.
+temperature: 0.2
+max_tokens: 2048     # par réponse du modèle
+max_steps: 40        # appels au modèle par run (duel pleine puissance ; timeout exercice aussi)

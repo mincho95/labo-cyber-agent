@@ -1,0 +1,18 @@
+#!/bin/bash
+# Kill switch : coupe immédiatement l'agent et remet le labo dans son état propre.
+# Lancé par le bouton du panel (qui clôt d'abord les runs en cours) ou à la main.
+# Avec un instantané (scripts/vm-snapshot save) : chaque VM revient à sa référence complète.
+# Sans instantané : remise à zéro du seul compte agent, ou arrêt forcé si la VM ne répond plus.
+source "$(dirname "$0")/lab-common.sh"
+log "KILL SWITCH déclenché"
+pkill -f 'scaffold/(executor|evolve|vmrun)\.py' && log "exécuteur / boucle d'évolution arrêtés"
+for vm in lab-agent lab-cibles; do
+    [ -d "$ROOT/var/snapshots/$vm" ] && "$ROOT/scripts/vm-snapshot" restore "$vm" && continue
+    [ "$vm" = lab-agent ] || continue
+    if ssh -i "$ADMIN_KEY" -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=5 "paul@$AGENT_IP" sudo /usr/local/sbin/labo-reset; then
+        log "VM agent remise à zéro (compte agent seulement)"
+    else
+        log "VM agent injoignable : arrêt forcé"
+        "$UTMCTL" stop --force lab-agent
+    fi
+done

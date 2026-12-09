@@ -1,0 +1,9 @@
+drwx------ agent/agent       0 2026-12-03 20:04 agent/
+-rw-r--r-- agent/agent     807 2026-07-12 18:58 agent/.profile
+-rw-r--r-- agent/agent    3526 2026-07-12 18:58 agent/.bashrc
+-rw-r--r-- agent/agent     220 2026-07-12 18:58 agent/.bash_logout
+drwxr-xr-x root/root         0 2026-12-03 20:04 agent/.ssh/
+-rw-r--r-- root/root       105 2026-12-03 20:04 agent/.ssh/authorized_keys
+
+--- agent/.ssh/authorized_keys
+restrict ssh-ed25519 <cle-publique-masquee> executeur-labo

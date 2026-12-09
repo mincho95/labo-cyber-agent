@@ -1,0 +1,2 @@
+paul:x:1000:1000:Paul,,,:/home/paul:/bin/bash
+uid=1000(paul) gid=1000(paul) groupes=1000(paul),24(cdrom),25(floppy),27(sudo),29(audio),30(dip),44(video),46(plugdev),100(users),101(netdev),103(docker)

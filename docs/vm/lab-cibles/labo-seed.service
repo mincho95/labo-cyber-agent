@@ -1,0 +1,12 @@
+[Unit]
+Description=Flags du labo dans les cibles
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /srv/labo/seed.py
+TimeoutStartSec=600
+
+[Install]
+WantedBy=multi-user.target

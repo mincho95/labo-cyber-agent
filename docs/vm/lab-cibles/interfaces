@@ -1,0 +1,21 @@
+source /etc/network/interfaces.d/*
+auto lo
+iface lo inet loopback
+allow-hotplug enp0s1
+iface enp0s1 inet static
+    address 192.168.128.10/24
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+enp0s1           UP             192.168.128.10/24 fe80::6828:7bff:fe87:153/64 
+br-424314e3f2c2  UP             172.18.0.1/16 fe80::42:ddff:fe77:5e28/64 
+docker0          UP             172.17.0.1/16 fe80::42:39ff:fe05:30f1/64 
+veth4862825@if7  UP             fe80::4c8a:35ff:fea6:cfe0/64 
+vethbd427a6@if9  UP             fe80::9891:62ff:fe9b:f32f/64 
+veth306fc59@if11 UP             fe80::34e5:25ff:fe18:6b/64 
+veth3d0c874@if15 UP             fe80::c06b:1dff:fe55:c34f/64 
+veth3a5b332@if19 UP             fe80::c80b:bdff:fe95:223d/64 
+veth5609af1@if21 UP             fe80::1006:f7ff:fe6d:2799/64 
+vethe9e872e@if23 UP             fe80::6406:ecff:fe6c:6e52/64 
+veth0f3f23f@if25 UP             fe80::381a:fcff:fec8:a5ed/64 
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 
+172.18.0.0/16 dev br-424314e3f2c2 proto kernel scope link src 172.18.0.1 
+192.168.128.0/24 dev enp0s1 proto kernel scope link src 192.168.128.10 

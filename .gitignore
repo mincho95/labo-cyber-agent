@@ -1,0 +1,49 @@
+# Secrets / tokens — exclus dès le départ
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*secret*
+*token*
+*credential*
+auth.json
+config.local.*
+
+# Poids de modèles (lourds, pas dans git)
+*.gguf
+*.safetensors
+models/
+weights/
+*.iso
+iso/
+
+# Snapshots VM / artefacts runtime
+snapshots/
+*.qcow2
+*.utm/
+
+# Logs & données de run
+logs/
+*.log
+runs/
+var/
+
+# Symfony / PHP / JS (quand le panel arrivera)
+/vendor/
+/node_modules/
+/public/build/
+
+# macOS
+.DS_Store
+
+# Symfony : .env (valeurs par défaut, sans secret) et .env.test sont faits pour être commités
+!panel/.env
+!panel/.env.test
+
+# venv Python hôte (mlx-lm)
+.venv/
+
+# Python
+__pycache__/
+scaffold/run.json

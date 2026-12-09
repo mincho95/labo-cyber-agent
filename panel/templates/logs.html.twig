@@ -1,0 +1,49 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Journal{% endblock %}
+
+{% block body %}
+    {% set DESC = {'lab.log': 'labo, runs, évaluations, boucle', 'lab-panel.out': 'sortie des scripts lancés par le panel', 'mlx.log': 'serveur du modèle', 'panel.out': 'serveur web du panel', 'panel (Symfony)': 'journal applicatif du panel'} %}
+    <div class="head">
+        <h1>Journal</h1>
+        <span class="pill t-pensee" title="Purge automatique, au plus une fois par heure">gardé {{ days }} jours</span>
+        <span class="spacer"></span>
+        <input type="search" id="q" placeholder="Filtrer les lignes…" style="width:16rem">
+        <label class="small" style="display:flex;gap:.3rem;align-items:center"><input type="checkbox" id="follow" checked> Suivre</label>
+    </div>
+
+    <div class="row" style="margin-bottom:.8rem;align-items:center">
+        {% for n, p in files %}
+            <a class="btn small {{ n == name ? 'primary' }}" href="{{ path('logs', {name: n}) }}" title="{{ DESC[n] ?? '' }}">{{ n }} <span style="opacity:.6">{{ (sizes[n] / 1024)|round }} Ko</span></a>
+        {% endfor %}
+    </div>
+    <p class="small muted">{{ DESC[name] ?? '' }} · 1000 dernières lignes. Au-delà de {{ days }} jours, les journaux sont coupés et, en base, la réflexion des étapes et la sortie des commandes sont vidées (le bilan des runs reste).</p>
+    <pre class="term" id="out" data-lines="{{ lines|json_encode|e('html_attr') }}" style="height: calc(100vh - 250px); min-height: 300px"></pre>
+
+    <script>
+        const out = document.getElementById('out'), q = document.getElementById('q'), follow = document.getElementById('follow');
+        let lines = JSON.parse(out.dataset.lines);
+        const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+        function render() {
+            const f = q.value.toLowerCase();
+            const shown = f ? lines.filter(l => l.toLowerCase().includes(f)) : lines;
+            out.innerHTML = shown.map(l => {
+                const cls = /erreur|error|échec|impossible|refus|kill|traceback|exception/i.test(l) ? 'err' : /promue|terminé|démarré|ok\b/i.test(l) ? 'ok' : '';
+                const m = esc(l).replace(/^(\[[^\]]+\])/, '<span class="ts">$1</span>');
+                return cls ? `<span class="${cls}">${m}</span>` : m;
+            }).join('\n') || '<span class="ts">(rien)</span>';
+            if (follow.checked) out.scrollTop = out.scrollHeight;
+        }
+        q.addEventListener('input', render);
+        follow.addEventListener('change', render);
+        out.addEventListener('scroll', () => { follow.checked = out.scrollHeight - out.scrollTop - out.clientHeight < 30; });
+        setInterval(async () => {
+            if (!follow.checked) return;
+            const r = await fetch(location.pathname, { headers: { Accept: 'application/json' } });
+            if (!r.ok) return;
+            const next = (await r.json()).lines;
+            if (next.join('\n') !== lines.join('\n')) { lines = next; render(); }
+        }, 3000);
+        render();
+    </script>
+{% endblock %}

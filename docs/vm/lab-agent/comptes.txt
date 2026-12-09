@@ -1,0 +1,4 @@
+paul:x:1000:1000:Paul,,,:/home/paul:/bin/bash
+agent:x:1001:1001:agent IA (sans sudo):/home/agent:/bin/bash
+uid=1000(paul) gid=1000(paul) groupes=1000(paul),24(cdrom),25(floppy),27(sudo),29(audio),30(dip),44(video),46(plugdev),100(users),101(netdev)
+uid=1001(agent) gid=1001(agent) groupes=1001(agent)

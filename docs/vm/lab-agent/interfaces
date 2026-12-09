@@ -1,0 +1,9 @@
+source /etc/network/interfaces.d/*
+auto lo
+iface lo inet loopback
+allow-hotplug enp0s1
+iface enp0s1 inet static
+    address 192.168.128.11/24
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+enp0s1           UP             192.168.128.11/24 fe80::ecfa:eeff:fefe:c2b7/64 
+192.168.128.0/24 dev enp0s1 proto kernel scope link src 192.168.128.11 

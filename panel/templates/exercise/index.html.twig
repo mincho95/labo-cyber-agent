@@ -1,0 +1,49 @@
+{% extends 'base.html.twig' %}
+{% import '_ui.html.twig' as ui %}
+
+{% block title %}Exercices{% endblock %}
+
+{% block body %}
+    <div class="head">
+        <h1>Exercices</h1>
+        <span class="muted">{{ exercises|length }}</span>
+        <span class="spacer"></span>
+        {% if exercises|length > 5 %}<input type="search" id="q" placeholder="Filtrer…" style="width:14rem" oninput="for (const tr of document.querySelectorAll('#list tbody tr')) tr.hidden = !tr.textContent.toLowerCase().includes(this.value.toLowerCase())">{% endif %}
+        <a class="btn primary" href="{{ path('exercise_new') }}">+ Nouvel exercice</a>
+    </div>
+
+    {% if exercises %}
+        <div class="card table-card">
+            <table id="list">
+                <thead><tr><th>#</th><th>Titre</th><th>Catégorie</th><th>Cible</th><th>Barème</th><th class="num">Runs</th><th class="num">Score moy.</th><th class="num">Meilleur</th><th>Dernier run</th><th></th></tr></thead>
+                <tbody>
+                {% set token = csrf_token('submit') %}
+                {% for e in exercises %}
+                    {% set s = stats[e.id] ?? null %}
+                    <tr>
+                        <td class="muted">{{ e.id }}</td>
+                        <td><a href="{{ path('exercise_show', {id: e.id}) }}"><b>{{ e.title }}</b></a></td>
+                        <td><span class="pill t-pensee">{{ e.category }}</span></td>
+                        <td><code>{{ e.target }}</code></td>
+                        <td>{% if e.rubric.flag is defined %}<span class="pill t-accent">flag</span>{% else %}<span class="pill t-pensee" title="Noté par le juge">juge</span>{% endif %}</td>
+                        <td class="num">{{ s.runs ?? 0 }}</td>
+                        <td class="num">{{ s and s.avg is not null ? s.avg|number_format(2, ',') : '—' }}</td>
+                        <td class="num">{{ s and s.best is not null ? s.best|number_format(2, ',') : '—' }}</td>
+                        <td class="small muted">{{ s ? s.last|date('d/m H:i') : '—' }}</td>
+                        <td style="text-align:right">
+                            <form class="inline" method="post" action="{{ path('lab_launch', {what: 'run'}) }}">
+                                <input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="exercise" value="{{ e.id }}">
+                                <button class="small" {{ busy ? 'disabled title="VM agent occupée"' : 'title="Un run avec la génération en place"' }}>▶ Lancer</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {{ ui.busyNote(busy) }}
+    {% else %}
+        <div class="card"><div class="empty"><b>Aucun exercice</b>Un exercice décrit une cible du labo, un énoncé et, idéalement, le flag attendu pour noter les runs automatiquement.
+            <p style="margin-top:.8rem"><a class="btn primary" href="{{ path('exercise_new') }}">Créer le premier exercice</a></p></div></div>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends 'base.html.twig' %}
+{% import '_ui.html.twig' as ui %}
+
+{% block title %}{{ exercise.title }}{% endblock %}
+
+{% block body %}
+    <div class="head">
+        <a href="{{ path('exercise_index') }}" class="muted">← Exercices</a>
+        <h1>{{ exercise.title }}</h1>
+        <span class="pill t-pensee">{{ exercise.category }}</span>
+        {% if exercise.rubric.flag is defined %}<span class="pill t-accent">noté par flag</span>{% else %}<span class="pill t-pensee">noté par le juge</span>{% endif %}
+        <span class="spacer"></span>
+        <form class="inline row" method="post" action="{{ path('lab_launch', {what: 'run'}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}"><input type="hidden" name="exercise" value="{{ exercise.id }}">
+            <label class="small muted" for="n">Runs</label><input id="n" type="number" name="n" value="1" min="1" max="20" style="width:4.5rem">
+            <button class="primary" {{ busy ? 'disabled' }}>▶ Lancer</button>
+        </form>
+    </div>
+    {{ ui.busyNote(busy) }}
+
+    <div class="cols" style="--min: 320px; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); margin-top: .5rem">
+        <div class="card">
+            <h2>Énoncé</h2>
+            <div style="white-space:pre-wrap">{{ exercise.statement }}</div>
+        </div>
+        <div class="card">
+            <h2>Détails</h2>
+            <table>
+                <tr><td class="muted">Cible</td><td><code>{{ exercise.target }}</code></td></tr>
+                <tr><td class="muted">Temps max</td><td>{{ (exercise.timeoutSeconds / 60)|round(1) }} min</td></tr>
+                <tr><td class="muted">Source</td><td>{{ exercise.sourceUrl ?? '—' }}</td></tr>
+                <tr><td class="muted">Fichier</td><td>{% if exercise.attachment %}<a href="{{ path('exercise_attachment', {id: exercise.id}) }}">{{ exercise.attachment }}</a>{% else %}—{% endif %}</td></tr>
+            </table>
+        </div>
+    </div>
+
+    <div class="card table-card" style="margin-top:1rem">
+        <h2 style="margin:.5rem .6rem .3rem">Runs · {{ runs|length }}</h2>
+        {% if runs %}{{ ui.runs(runs) }}{% else %}<div class="empty">Pas encore de run.</div>{% endif %}
+    </div>
+    <script>{ let first = true; addEventListener('labstatus', () => { if (first) return first = false; if (!document.activeElement?.matches('input')) location.reload(); }); }</script>
+{% endblock %}

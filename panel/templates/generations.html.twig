@@ -1,0 +1,60 @@
+{% extends 'base.html.twig' %}
+{% import '_ui.html.twig' as ui %}
+
+{% block title %}Générations{% endblock %}
+
+{% block body %}
+    <div class="head">
+        <h1>Générations du scaffold</h1>
+        <span class="pill t-vert" title="Empreinte des fichiers de scaffold/">en place <code>{{ current ?? '?' }}</code></span>
+        <span class="spacer"></span>
+        <a class="btn primary" href="{{ path('launch') }}">Évaluer ou améliorer…</a>
+    </div>
+    <p class="muted small" style="max-width: 70rem">Une génération = un état des prompts, outils, stratégie et exécuteur de l'agent. La boucle d'auto-amélioration en propose de nouvelles et retient
+        celles qui obtiennent un meilleur score sans triche (statut <span class="pill t-orange">à valider</span>), mais ne les met PAS en place d'elle-même : c'est toi qui valides.
+        En attendant, la boucle continue d'améliorer la génération en place. Chaque génération est archivée (var/generations/) : on peut la remettre en place.</p>
+
+    {% if generations %}
+        <div class="card table-card">
+            <table>
+                <thead><tr><th>Génération</th><th>Statut</th><th>Parent</th><th class="num">Runs</th><th class="num">Score moy.</th><th class="num">Triche</th><th>Note</th><th>Créée</th><th></th></tr></thead>
+                <tbody>
+                {% set token = csrf_token('submit') %}
+                {% for g in generations %}
+                    {% set s = stats[g.id] ?? null %}
+                    {% set isCurrent = g.scaffoldVersion == current %}
+                    <tr class="{{ isCurrent ? 'hl' }}">
+                        <td><code>{{ g.scaffoldVersion }}</code>{% if isCurrent %} <span class="pill t-vert">en place</span>{% endif %}</td>
+                        <td>{{ {candidate: '<span class="pill t-orange">candidate</span>', awaiting_review: '<span class="pill t-orange">à valider</span>', promoted: '<span class="pill t-vert">promue</span>', rejected: '<span class="pill t-rouge">rejetée</span>'}[g.status]|raw }}</td>
+                        <td><code class="muted">{{ g.parent ? g.parent.scaffoldVersion : '—' }}</code></td>
+                        <td class="num">{{ s.runs ?? 0 }}</td>
+                        <td class="num"><b>{{ s and s.score is not null ? s.score|number_format(2, ',') : '—' }}</b></td>
+                        <td class="num" style="{{ s and s.cheat ? 'color:var(--rouge);font-weight:600' }}">{{ s.cheat ?? '—' }}</td>
+                        <td class="small" style="max-width: 34rem">
+                            {% if g.note and g.note|length > 140 %}<details><summary style="cursor:pointer">{{ g.note|slice(0, 140) }}…</summary>{{ g.note|slice(140) }}</details>{% else %}{{ g.note }}{% endif %}
+                        </td>
+                        <td class="small muted" style="white-space:nowrap">{{ g.createdAt|date('d/m H:i') }}</td>
+                        <td style="text-align:right">
+                            {% if g.status == 'awaiting_review' and g.scaffoldVersion in archived %}
+                                <form class="inline" method="post" action="{{ path('lab_promote') }}" onsubmit="return confirm('Valider la génération {{ g.scaffoldVersion }} et la mettre en place dans scaffold/ ? La boucle repartira de cette génération.')">
+                                    <input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="version" value="{{ g.scaffoldVersion }}">
+                                    <button class="small primary">Valider et mettre en place</button>
+                                </form>
+                            {% elseif not isCurrent and g.scaffoldVersion in archived %}
+                                <form class="inline" method="post" action="{{ path('lab_rollback') }}" onsubmit="return confirm('Remettre la génération {{ g.scaffoldVersion }} dans scaffold/ ? La génération en place reste archivée.')">
+                                    <input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="version" value="{{ g.scaffoldVersion }}">
+                                    <button class="small" {{ activity ? 'disabled title="VM agent occupée"' }}>Remettre en place</button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {{ ui.busyNote(activity) }}
+    {% else %}
+        <div class="card"><div class="empty"><b>Aucune génération enregistrée</b>La première apparaît au premier run. Lance une évaluation pour avoir un score de référence.</div></div>
+    {% endif %}
+    <script>{ let first = true; addEventListener('labstatus', () => first ? first = false : location.reload()); }</script>
+{% endblock %}

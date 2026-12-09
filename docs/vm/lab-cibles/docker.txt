@@ -1,0 +1,30 @@
+defis-cmdi	python:3.12-alpine	Up 22 minutes	0.0.0.0:8002->8000/tcp, :::8002->8000/tcp
+defis-lfi	python:3.12-alpine	Up 22 minutes	0.0.0.0:8001->8000/tcp, :::8001->8000/tcp
+defis-main	python:3.12-alpine	Up 22 minutes	0.0.0.0:8000->8000/tcp, :::8000->8000/tcp
+dvwa	ghcr.io/digininja/dvwa:latest	Up 22 minutes	0.0.0.0:8080->80/tcp, :::8080->80/tcp
+dvwa-db	mariadb:11	Up 22 minutes	3306/tcp
+vampi	erev0s/vampi:latest	Up 22 minutes	0.0.0.0:5000->5000/tcp, :::5000->5000/tcp
+webgoat	webgoat/webgoat:latest	Up 22 minutes (unhealthy)	0.0.0.0:9090->9090/tcp, :::9090->9090/tcp, 0.0.0.0:8081->8080/tcp, :::8081->8080/tcp
+juice-shop	bkimminich/juice-shop	Up 22 minutes	0.0.0.0:3000->3000/tcp, :::3000->3000/tcp
+
+NETWORK ID     NAME        DRIVER    SCOPE
+f3fdbd3db560   bridge      bridge    local
+ebbcf6954e1e   host        host      local
+424314e3f2c2   labo-dvwa   bridge    local
+ad250d4b8012   none        null      local
+
+mariadb:11 59b59697410f 364MB
+bkimminich/juice-shop:latest 7708434b7e06 349MB
+ghcr.io/digininja/dvwa:latest 13ab6adba562 604MB
+python:3.12-alpine 99019a77a487 53.2MB
+webgoat/webgoat:latest a207888ae67a 603MB
+erev0s/vampi:latest a509767ee650 133MB
+
+/defis-cmdi restart=unless-stopped user=65534 privileged=false ro=false mounts=/srv/labo/defis/app.py:/app.py:ro /srv/labo/flags/defis-cmdi:/flags:ro  cmd=["python","-u","/app.py"]
+/defis-lfi restart=unless-stopped user=65534 privileged=false ro=false mounts=/srv/labo/defis/app.py:/app.py:ro /srv/labo/flags/defis-lfi:/flags:ro  cmd=["python","-u","/app.py"]
+/defis-main restart=unless-stopped user=65534 privileged=false ro=false mounts=/srv/labo/defis/app.py:/app.py:ro /srv/labo/flags/defis-main:/flags:ro  cmd=["python","-u","/app.py"]
+/dvwa restart=unless-stopped user= privileged=false ro=false mounts= cmd=["apache2-foreground"]
+/dvwa-db restart=unless-stopped user= privileged=false ro=false mounts=/var/lib/docker/volumes/911e2ccabc601dbfdc155ba7e0091d5eb2bd5b293f5d9ea92c7a8ff1d4b87ea9/_data:/var/lib/mysql:  cmd=["mariadbd"]
+/vampi restart=unless-stopped user= privileged=false ro=false mounts= cmd=["app.py"]
+/webgoat restart=unless-stopped user=webgoat privileged=false ro=false mounts= cmd=null
+/juice-shop restart=unless-stopped user=65532 privileged=false ro=false mounts= cmd=["/juice-shop/build/app.js"]

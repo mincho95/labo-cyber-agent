@@ -1,0 +1,40 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Tests{% endblock %}
+
+{% block body %}
+    {% set token = csrf_token('submit') %}
+    <div class="head">
+        <h1>Tests</h1>
+        <span class="spacer"></span>
+    </div>
+    <p class="muted small" style="max-width: 70rem">Lance une suite et vois le résultat ici. Les suites de l’hôte sont rapides ; l’exécuteur tourne dans la VM agent
+        (labo démarré et VM agent libre requis). Chaque suite se termine seule ; le panel reste figé le temps du test.</p>
+
+    <div class="card table-card">
+        <table>
+            <thead><tr><th>Suite</th><th></th><th style="width:1%"></th></tr></thead>
+            <tbody>
+            {% for key, s in suites %}
+                {% set needsVm = s[2] %}
+                {% set blocked = needsVm and (not labRunning or activity) %}
+                <tr class="{{ ran == key ? 'hl' }}">
+                    <td><b>{{ s[0] }}</b>{% if ran == key %} {{ result.ok ? '<span class="pill t-vert">réussi</span>'|raw : '<span class="pill t-rouge">échoué</span>'|raw }}{% endif %}</td>
+                    <td class="small muted">{{ s[1] }}{% if blocked %} <span style="color:var(--rouge)">· {{ not labRunning ? 'labo arrêté' : 'VM agent occupée' }}</span>{% endif %}</td>
+                    <td style="text-align:right">
+                        <form class="inline" method="post" action="{{ path('tests_run', {suite: key}) }}">
+                            <input type="hidden" name="_token" value="{{ token }}">
+                            <button class="small primary" {{ blocked ? 'disabled' }}>Lancer</button>
+                        </form>
+                    </td>
+                </tr>
+                {% if ran == key %}
+                    <tr><td colspan="3" style="padding:0">
+                        <pre class="term" style="margin:0;max-height:50vh;white-space:pre-wrap">{{ result.output }}</pre>
+                    </td></tr>
+                {% endif %}
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

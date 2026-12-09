@@ -1,0 +1,18 @@
+# see https://symfony.com/doc/current/reference/configuration/framework.html
+framework:
+    secret: '%env(APP_SECRET)%'
+
+    # Note that the session will be started ONLY if you read or write from it.
+    session: true
+    # Adresses IP littérales et noms .local seulement : bloque le DNS rebinding (un domaine piégé
+    # qui pointerait vers 127.0.0.1, où le panel ne demande pas de mot de passe).
+    trusted_hosts: ['^(localhost|\d{1,3}(\.\d{1,3}){3}|[\w-]+\.local)$']
+
+    #esi: true
+    #fragments: true
+
+when@test:
+    framework:
+        test: true
+        session:
+            storage_factory_id: session.storage.factory.mock_file

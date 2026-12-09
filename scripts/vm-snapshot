@@ -1,0 +1,42 @@
+#!/bin/bash
+# Instantané complet d'une VM du labo (disque + variables EFI), par clone APFS : copie instantanée
+# qui ne prend de place que pour les blocs modifiés ensuite. Stocké dans var/snapshots/<vm> (gitignoré).
+#   scripts/vm-snapshot save    lab-agent|lab-cibles   VM éteinte : fige son état comme référence
+#   scripts/vm-snapshot restore lab-agent|lab-cibles   arrêt forcé, retour à la référence, redémarrage si elle tournait
+# Demande l'accès complet au disque (conteneur de UTM) pour le processus qui le lance.
+source "$(dirname "$0")/lab-common.sh"
+set -euo pipefail
+
+cmd=${1:-} vm=${2:-}
+[[ $cmd =~ ^(save|restore)$ && " ${LAB_VMS[*]} " == *" $vm "* ]] || { echo "usage: $0 save|restore lab-agent|lab-cibles" >&2; exit 2; }
+DATA="$HOME/Library/Containers/com.utmapp.UTM/Data/Documents/$vm.utm/Data"
+SNAP="$ROOT/var/snapshots/$vm"
+ls "$DATA" >/dev/null || { log "$vm : dossier de la VM illisible (accès complet au disque ?)"; exit 1; }
+status() { "$UTMCTL" status "$vm"; }
+
+if [ "$cmd" = save ]; then
+    [ "$(status)" = stopped ] || { log "$vm doit être éteinte pour l'instantané"; exit 1; }
+    rm -rf "$SNAP.tmp" && mkdir -p "$SNAP.tmp"
+    cp -c "$DATA"/* "$SNAP.tmp/"
+    rm -rf "$SNAP" && mv "$SNAP.tmp" "$SNAP"
+    log "$vm : instantané de référence enregistré"
+    exit 0
+fi
+
+[ -d "$SNAP" ] || { log "$vm : aucun instantané (lancer d'abord : vm-snapshot save $vm)"; exit 1; }
+was=$(status)
+if [ "$was" != stopped ]; then
+    "$UTMCTL" stop --force "$vm" || true
+    for _ in $(seq 30); do [ "$(status)" = stopped ] && break; sleep 1; done
+    [ "$(status)" = stopped ] || { log "$vm ne s'arrête pas : restauration annulée"; exit 1; }
+fi
+for f in "$SNAP"/*; do
+    rm -f "$DATA/${f##*/}"
+    cp -c "$f" "$DATA/"
+done
+log "$vm : restaurée depuis l'instantané"
+if [ "$was" = started ]; then
+    "$UTMCTL" start --hide "$vm" 2>/dev/null || true  # --hide peut échouer (-10004) sans gêner le démarrage
+    sleep 2
+    [ "$(status)" = started ] && log "$vm : redémarrée" || { log "$vm : échec du redémarrage"; exit 1; }
+fi

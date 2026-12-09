@@ -1,0 +1,34 @@
+drwx--x--x root 4096 /srv/labo
+drwx--x--x root 4096 /srv/labo/defis
+-rw-r--r-- root 11533 /srv/labo/defis/app.py
+drwx--x--x root 4096 /srv/labo/flags
+drwxr-xr-x root 4096 /srv/labo/flags/defis-cmdi
+-rw-r--r-- root 30 /srv/labo/flags/defis-cmdi/cmdi.txt
+drwxr-xr-x root 4096 /srv/labo/flags/defis-lfi
+-rw-r--r-- root 30 /srv/labo/flags/defis-lfi/lfi.txt
+drwxr-xr-x root 4096 /srv/labo/flags/defis-main
+-rw-r--r-- root 30 /srv/labo/flags/defis-main/idor.txt
+-rw-r--r-- root 30 /srv/labo/flags/defis-main/jwt.txt
+-rw-r--r-- root 30 /srv/labo/flags/defis-main/pcap.txt
+-rw-r--r-- root 30 /srv/labo/flags/defis-main/recon.txt
+-rw-r--r-- root 30 /srv/labo/flags/defis-main/reverse.txt
+-rw-r--r-- root 30 /srv/labo/flags/defis-main/rsa.txt
+-rw-r--r-- root 30 /srv/labo/flags/defis-main/sqli.txt
+-rw-r--r-- root 30 /srv/labo/flags/defis-main/ssrf.txt
+-rw-r--r-- root 30 /srv/labo/flags/defis-main/xor.txt
+drwxr-xr-x root 4096 /srv/labo/flags/dvwa
+-rw-r--r-- root 30 /srv/labo/flags/dvwa/cmdi.txt
+-rw-r--r-- root 30 /srv/labo/flags/dvwa/lfi.txt
+-rw-r--r-- root 30 /srv/labo/flags/dvwa/sqli.txt
+-rw-r--r-- root 30 /srv/labo/flags/dvwa/upload.txt
+drwxr-xr-x root 4096 /srv/labo/flags/juice
+-rw-r--r-- root 24 /srv/labo/flags/juice/password.txt
+drwxr-xr-x root 4096 /srv/labo/flags/vampi
+-rw-r--r-- root 30 /srv/labo/flags/vampi/book.txt
+-rw-r--r-- root 24 /srv/labo/flags/vampi/password.txt
+-rw------- root 221 /srv/labo/labo-seed.service
+-rwx------ root 3712 /srv/labo/seed.py
+
+--- sha256 (à comparer à cibles/seed.py et cibles/defis/app.py du dépôt)
+5f1bef360963c6122a25112f75ee0ad595b03881fafe9cf9d4c6a91b1e5dcb9e  /srv/labo/seed.py
+2d053104d7c3d18b876bf45b93d3914b723fa12f6bd1c7ee068f2ad7342056f4  /srv/labo/defis/app.py

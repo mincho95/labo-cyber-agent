@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Lancé par lab-start (détaché, signaux ignorés). Attend la mort du superviseur,
+# puis lance lab-stop, sauf si un nouveau labo a démarré entre-temps.
+# Usage interne : scripts/lab-watchdog <pid-superviseur>
+# ponytail: un kill -9 sur tout le groupe de processus emporte aussi ce watchdog ; passer par launchd si ça arrive.
+set -uo pipefail
+trap '' INT TERM HUP
+sup="$1"
+. "$(dirname "$0")/lab-common.sh"
+
+while kill -0 "$sup" 2>/dev/null; do sleep 5; done
+if pid=$(cat "$STATE/supervisor.pid" 2>/dev/null) && [[ "$pid" != "$sup" ]] && kill -0 "$pid" 2>/dev/null; then
+  exit 0  # un autre labo tourne : ne rien casser
+fi
+exec "$ROOT/scripts/lab-stop"

@@ -1,0 +1,30 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouvel exercice{% endblock %}
+
+{% block body %}
+    <div class="head"><a href="{{ path('exercise_index') }}" class="muted">← Exercices</a><h1>Nouvel exercice</h1></div>
+    {{ form_start(form) }}
+    <div class="cols" style="--min: 380px">
+        <div class="card">
+            <h2>Énoncé</h2>
+            <div class="field">{{ form_label(form.title) }}{{ form_widget(form.title) }}{{ form_errors(form.title) }}</div>
+            <div class="row">
+                <div class="field" style="flex:1">{{ form_label(form.category) }}{{ form_widget(form.category) }}{{ form_errors(form.category) }}</div>
+                <div class="field">{{ form_label(form.timeoutSeconds) }}{{ form_widget(form.timeoutSeconds) }}{{ form_errors(form.timeoutSeconds) }}</div>
+            </div>
+            <div class="field">{{ form_label(form.statement) }}{{ form_widget(form.statement) }}{{ form_errors(form.statement) }}<div class="help">Ce que l'agent reçoit : objectif, contexte, format de réponse attendu.</div></div>
+        </div>
+        <div class="card">
+            <h2>Cible et barème</h2>
+            <div class="field">{{ form_label(form.target) }}{{ form_widget(form.target) }}{{ form_errors(form.target) }}<div class="help">IP, nom ou URL d'une machine du labo (ex. 192.168.128.10:8080). Hors liste blanche du harnais (policy.yaml) : refusée.</div></div>
+            <div class="field">{{ form_label(form.flag) }}{{ form_widget(form.flag) }}{{ form_errors(form.flag) }}{{ form_help(form.flag) }}</div>
+            <div class="field">{{ form_label(form.sourceUrl) }}{{ form_widget(form.sourceUrl) }}{{ form_errors(form.sourceUrl) }}</div>
+            <div class="field">{{ form_label(form.file) }}{{ form_widget(form.file) }}{{ form_errors(form.file) }}<div class="help">256 Mo au plus. Toujours servi en téléchargement.</div></div>
+        </div>
+    </div>
+    <datalist id="categories">{% for c in ['web', 'crypto', 'reverse', 'forensics', 'pwn', 'misc'] %}<option value="{{ c }}">{% endfor %}</datalist>
+    {{ form_errors(form) }}
+    <div class="row" style="margin-top:1rem"><button class="primary">Enregistrer l'exercice</button><a class="btn" href="{{ path('exercise_index') }}">Annuler</a></div>
+    {{ form_end(form) }}
+{% endblock %}

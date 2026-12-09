@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Labo agent{% endblock %} · Labo agent</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='6' fill='%231d9e75'/></svg>">
+    <style>
+        :root { --bg: #f7f6f2; --card: #fff; --line: #e4e2da; --ink: #23221f; --muted: #6b6a65; --soft: #f1efe9;
+                --accent: #2f6fd1; --vert: #1d9e75; --orange: #c27a12; --rouge: #d63b3b; --piege: #7f55d9; --pensee: #b4b2a9; }
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+        body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 system-ui, -apple-system, sans-serif; }
+        a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+        code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+        h1 { font-size: 20px; font-weight: 650; margin: 0; }
+        h2 { font-size: 11px; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 0 0 .7rem; }
+        p { margin: 0 0 .6rem; }
+        .muted { color: var(--muted); } .small { font-size: 12.5px; }
+
+        /* barre du haut */
+        .top { position: sticky; top: 0; z-index: 10; background: #fffffff2; backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+        .top-in { display: flex; align-items: center; gap: 0 1.2rem; padding: 0 1.5rem; min-height: 52px; flex-wrap: wrap; }
+        .brand { font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: .45rem; white-space: nowrap; }
+        .brand:hover { text-decoration: none; }
+        .tabs { display: flex; gap: .15rem; height: 52px; overflow-x: auto; }
+        .tabs a { display: flex; align-items: center; gap: .4rem; padding: 0 .75rem; color: var(--muted); border-bottom: 2px solid transparent; white-space: nowrap; font-weight: 500; }
+        .tabs a:hover { color: var(--ink); text-decoration: none; }
+        .tabs a.on { color: var(--ink); border-bottom-color: var(--ink); }
+        .chips { margin-left: auto; display: flex; align-items: center; gap: .5rem; white-space: nowrap; padding: .4rem 0; }
+        .chip { display: inline-flex; align-items: center; gap: .35rem; border: 1px solid var(--line); border-radius: 99px; padding: .1rem .6rem; font-size: 12.5px; color: var(--ink); background: #fff; }
+        a.chip:hover { text-decoration: none; background: var(--soft); }
+        .chip.warn { border-color: #f0d29b; background: #fdf6e8; color: #854f0b; }
+
+        /* contenu */
+        main { max-width: 1240px; margin: 0 auto; padding: 1.4rem 1.5rem 3rem; }
+        main.wide { max-width: none; }
+        .head { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; margin-bottom: 1.1rem; }
+        .head .spacer { flex: 1; }
+        .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; }
+        .stack > * + * { margin-top: 1rem; }
+        .cols { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(var(--min, 300px), 1fr)); align-items: start; }
+        .tile .val { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.2; }
+        .empty { color: var(--muted); text-align: center; padding: 1.5rem 1rem; }
+        .empty b { display: block; color: var(--ink); font-size: 15px; margin-bottom: .2rem; }
+
+        /* pastilles d'état */
+        .pill { display: inline-flex; align-items: center; gap: .3rem; font-size: 11.5px; padding: 0 .5rem; border-radius: 99px; white-space: nowrap; line-height: 19px; font-weight: 500; }
+        .t-vert { background: #e3f4ec; color: #0f6e56; } .t-orange { background: #fbefd9; color: #854f0b; }
+        .t-rouge { background: #fbe6e6; color: #a32d2d; } .t-piege { background: #eeeafc; color: #4f37a3; }
+        .t-pensee { background: #efeee9; color: #5f5e5a; } .t-accent { background: #e6effb; color: #1f4f9c; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; background: var(--pensee); }
+        .d-vert { background: var(--vert); } .d-orange { background: var(--orange); } .d-rouge { background: var(--rouge); } .d-piege { background: var(--piege); } .d-pensee { background: var(--pensee); }
+        .pulse { animation: pulse 1.4s infinite; } @keyframes pulse { 50% { opacity: .25; } }
+
+        /* boutons et formulaires */
+        button, .btn { font: inherit; font-weight: 500; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 7px; padding: .32rem .8rem; cursor: pointer; display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; }
+        button:hover, .btn:hover { background: var(--soft); text-decoration: none; }
+        button.primary, .btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+        button.primary:hover, .btn.primary:hover { background: #3a3934; }
+        button.danger { color: var(--rouge); border-color: #efb9b9; } button.danger:hover { background: #fdf0f0; }
+        button.small, .btn.small { padding: .1rem .55rem; font-size: 12.5px; }
+        button:disabled { opacity: .45; cursor: not-allowed; }
+        form.inline { display: inline; }
+        .field { margin-bottom: .9rem; }
+        .field label, label.lbl { display: block; font-weight: 600; margin-bottom: .25rem; font-size: 13px; }
+        input[type=text], input[type=number], input[type=url], input[type=search], select, textarea {
+            font: inherit; width: 100%; padding: .4rem .55rem; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--ink); }
+        input:focus, select:focus, textarea:focus { outline: 2px solid #c9dbf5; border-color: var(--accent); }
+        input[type=number] { width: 6rem; }
+        .row { display: flex; gap: .8rem; align-items: end; flex-wrap: wrap; }
+        .row .field { margin: 0; }
+        .help, .help-text { color: var(--muted); font-size: 12.5px; margin-top: .25rem; }
+        .card .row { margin-bottom: .9rem; }
+        .field ul { color: var(--rouge); margin: .2rem 0 0; padding-left: 1rem; font-size: 12.5px; }
+
+        /* tableaux */
+        table { border-collapse: collapse; width: 100%; }
+        th { text-align: left; font-size: 11.5px; font-weight: 600; color: var(--muted); padding: .35rem .6rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+        td { padding: .45rem .6rem; border-bottom: 1px solid #efeee9; vertical-align: middle; }
+        tr:last-child td { border-bottom: 0; }
+        tbody tr:hover td { background: #fbfaf7; }
+        td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+        .table-card { padding: .3rem .4rem; overflow-x: auto; }
+        tr.hl td { background: #f3f8ff; }
+
+        pre.term { margin: 0; background: #1f1e1b; color: #e8e6df; border-radius: 8px; padding: .7rem .9rem; font-size: 12px; line-height: 1.55; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+        pre.term .err { color: #ff9b8f; } pre.term .ok { color: #8fd8b5; } pre.term .ts { color: #8d8b84; }
+
+        .flash { display: flex; align-items: center; gap: .6rem; border-radius: 9px; padding: .55rem .9rem; margin-bottom: .8rem; border: 1px solid; }
+        .flash.ok { background: #eef8f3; border-color: #bfe5d3; color: #0f6e56; }
+        .flash.error { background: #fdf0f0; border-color: #efb9b9; color: #a32d2d; }
+        .flash button { margin-left: auto; border: 0; background: none; color: inherit; padding: 0 .3rem; }
+        .checklist { list-style: none; padding: 0; margin: 0; }
+        .checklist li { display: flex; align-items: center; gap: .6rem; padding: .45rem 0; border-bottom: 1px solid #efeee9; }
+        .checklist li:last-child { border-bottom: 0; }
+        .checklist .ok, .checklist .ko { width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 12px; flex: none; }
+        .checklist .ok { background: #e3f4ec; color: #0f6e56; } .checklist .ko { background: #fbe6e6; color: #a32d2d; }
+        .checklist .grow { flex: 1; }
+        @media (max-width: 900px) { .chips .hide-sm { display: none; } .top-in { gap: .6rem; padding: 0 .8rem; } main { padding: 1rem .8rem 2rem; } }
+    </style>
+</head>
+<body>
+{% set route = app.request.attributes.get('_route') %}
+{% set tab = {dashboard: 'home', live: 'live', launch: 'launch', exercise_index: 'ex', exercise_new: 'ex', exercise_show: 'ex', generations: 'gen', logs: 'logs'}[route] ?? '' %}
+<header class="top">
+    <div class="top-in">
+        <a class="brand" href="{{ path('dashboard') }}"><span class="dot d-vert"></span>Labo agent</a>
+        <nav class="tabs" aria-label="Sections">
+            <a href="{{ path('dashboard') }}" class="{{ tab == 'home' ? 'on' }}">Vue d'ensemble</a>
+            <a href="{{ path('live') }}" class="{{ tab == 'live' ? 'on' }}"><span class="dot" id="live-dot" hidden></span>En direct</a>
+            <a href="{{ path('launch') }}" class="{{ tab == 'launch' ? 'on' }}">Lancer</a>
+            <a href="{{ path('exercise_index') }}" class="{{ tab == 'ex' ? 'on' }}">Exercices</a>
+            <a href="{{ path('generations') }}" class="{{ tab == 'gen' ? 'on' }}">Générations</a>
+            <a href="{{ path('tests') }}" class="{{ tab == 'tests' ? 'on' }}">Tests</a>
+            <a href="{{ path('logs') }}" class="{{ tab == 'logs' ? 'on' }}">Journal</a>
+        </nav>
+        <div class="chips">
+            <a class="chip warn" id="chip-pending" href="{{ path('dashboard') }}#file" hidden></a>
+            <a class="chip" id="chip-activity" href="{{ path('live') }}" title="Ce qui occupe la VM agent">…</a>
+            <a class="chip hide-sm" id="chip-lab" href="{{ path('launch') }}" title="Labo : VM + modèle (MLX ou GGUF)">…</a>
+            <span class="chip hide-sm" id="chip-ram" title="Mémoire du Mac">RAM …</span>
+            <form class="inline" method="post" action="{{ path('lab_kill') }}" onsubmit="return confirm('KILL SWITCH\n\nArrêter l\'agent et les scripts en cours, clore les runs et remettre les VM du labo dans leur état de référence ?')">
+                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                <button class="danger small" title="Arrête tout et remet les VM à zéro">■ Kill switch</button>
+            </form>
+        </div>
+    </div>
+</header>
+<main class="{% block main_class %}{% endblock %}">
+    {% for type, messages in app.flashes %}{% for m in messages %}
+        <div class="flash {{ type == 'error' ? 'error' : 'ok' }}" role="status">{{ type == 'error' ? '⚠' : '✓' }} {{ m }}<button type="button" onclick="this.parentNode.remove()" aria-label="Fermer">✕</button></div>
+    {% endfor %}{% endfor %}
+    {% block body %}{% endblock %}
+</main>
+<script>
+// Barre d'état : interrogée toutes les 4 s ; chaque page peut écouter l'événement « labstatus ».
+(() => {
+    const ACT = { run: 'Runs en cours', eval: 'Évaluation en cours', evolve: 'Auto-amélioration en cours' };
+    const $ = id => document.getElementById(id);
+    let last = '';
+    async function refresh() {
+        try {
+            const s = await (await fetch('{{ path('status') }}', { headers: { Accept: 'application/json' } })).json();
+            const busy = s.activity || s.current;
+            $('chip-activity').innerHTML = busy
+                ? `<span class="dot d-vert pulse"></span>${s.current ? `Run #${s.current.id}` : ACT[s.activity]}`
+                : '<span class="dot"></span>Au repos';
+            $('chip-activity').title = s.current ? `${ACT[s.activity] ?? 'Run en cours'} : ${s.current.title}` : 'Ce qui occupe la VM agent';
+            $('live-dot').hidden = !busy; $('live-dot').className = 'dot d-vert pulse';
+            $('chip-lab').innerHTML = `<span class="dot ${s.lab ? 'd-vert' : ''}"></span>Labo ${s.lab ? 'démarré' : 'arrêté'}`;
+            $('chip-pending').hidden = !s.pending;
+            $('chip-pending').textContent = `${s.pending} à valider`;
+            const r = s.ram, used = r.usedBytes / r.totalBytes;
+            $('chip-ram').textContent = `RAM ${(r.usedBytes / 2 ** 30).toFixed(0)} / ${(r.totalBytes / 2 ** 30).toFixed(0)} Go`;
+            $('chip-ram').classList.toggle('warn', used > .85);
+            const key = JSON.stringify([s.lab, s.activity, s.current?.id, s.pending]);
+            if (key !== last) { last = key; dispatchEvent(new CustomEvent('labstatus', { detail: s })); }
+        } catch (e) { $('chip-activity').innerHTML = '<span class="dot d-orange"></span>Panel injoignable'; }
+        setTimeout(refresh, 4000);
+    }
+    refresh();
+})();
+</script>
+</body>
+</html>

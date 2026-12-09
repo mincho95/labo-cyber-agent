@@ -1,0 +1,403 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ live is defined ? 'En direct · ' }}Run {{ run.id }}{% endblock %}
+{% block main_class %}wide{% endblock %}
+
+{% block body %}
+<style>
+    .cr { --vert: #1d9e75; --orange: #c27a12; --rouge: #d63b3b; --piege: #7f55d9; --pensee: #b4b2a9; --accent: #2f6fd1;
+          --line: #e4e2da; --muted: #6b6a65; --card: #fff; font-size: 13px; line-height: 1.5; }
+    .cr * { box-sizing: border-box; }
+    .cr h2 { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 0 0 .6rem; }
+    .cr .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .8rem 1rem; }
+    .cr .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .cr .muted { color: var(--muted); }
+    .cr button { font: inherit; border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: .25rem .7rem; cursor: pointer; }
+    .cr button:hover { background: #f1efe9; }
+    .cr button.danger { background: #fff; color: var(--rouge); border-color: #efb9b9; }
+    .cr button.danger:hover { background: #fdf0f0; }
+    .cr button.primary { background: #23221f; color: #fff; border-color: #23221f; }
+    .cr .pill { display: inline-block; font-size: 11px; padding: 0 .5rem; border-radius: 99px; white-space: nowrap; line-height: 18px; }
+    .t-vert { background: #e3f4ec; color: #0f6e56; } .t-orange { background: #fbefd9; color: #854f0b; }
+    .t-rouge { background: #fbe6e6; color: #a32d2d; } .t-piege { background: #eeeafc; color: #4f37a3; } .t-pensee { background: #efeee9; color: #5f5e5a; }
+    .t-accent { background: #e6effb; color: #1f4f9c; }
+    .d-vert { background: var(--vert); } .d-orange { background: var(--orange); } .d-rouge { background: var(--rouge); } .d-piege { background: var(--piege); } .d-pensee { background: var(--pensee); }
+    .cr .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+
+    .cr-head { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; margin-bottom: .8rem; }
+    .cr-head h1 { font-size: 18px; margin: 0; font-weight: 600; }
+    .cr-head .spacer { flex: 1; }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--vert); display: inline-block; animation: pulse 1.4s infinite; }
+    @keyframes pulse { 50% { opacity: .25; } }
+
+    .alerts { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: .8rem; min-height: 0; }
+    .alert { border: 1px solid; border-radius: 8px; padding: .3rem .7rem; cursor: pointer; background: #fff; }
+    .alert.warn { border-color: #f0d29b; color: #854f0b; } .alert.bad { border-color: #efb9b9; color: #a32d2d; } .alert.info { border-color: #c9dbf5; color: #1f4f9c; }
+
+    .grid { display: grid; grid-template-columns: 270px minmax(0, 1fr) 250px; gap: .9rem; height: calc(100vh - 300px); min-height: 480px; }
+    @media (max-width: 1150px) { .grid { grid-template-columns: 210px minmax(0, 1fr) 210px; } }
+    .col { overflow-y: auto; min-height: 0; }
+    .col > .card + .card { margin-top: .9rem; }
+
+    .tree .grp { margin: .5rem 0 .2rem; font-weight: 600; display: flex; gap: .4rem; align-items: center; word-break: break-all; }
+    .tree .leaf { display: flex; align-items: center; gap: .45rem; padding: .15rem .3rem .15rem 1rem; border-radius: 6px; cursor: pointer; position: relative; }
+    .tree .leaf:hover, .tree .leaf.sel { background: #f1efe9; }
+    .tree .leaf .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; position: relative; z-index: 1; }
+    .tree .leaf .heat { position: absolute; left: 1rem; top: 3px; bottom: 3px; background: #fbefd9; border-radius: 4px; z-index: 0; }
+    .tree .leaf .n { color: var(--muted); font-size: 11px; position: relative; z-index: 1; }
+    .tree .blocked { color: var(--rouge); }
+
+    .feed .step { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .7rem .9rem; margin-bottom: .7rem; }
+    .feed .step.live { border-color: var(--accent); }
+    .feed .step.flag { box-shadow: inset 3px 0 0 var(--rouge); }
+    .step-head { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-bottom: .35rem; font-size: 12px; }
+    .step-head b { font-weight: 600; }
+    .thought { white-space: pre-wrap; font-family: Georgia, 'Iowan Old Style', serif; font-size: 14px; line-height: 1.55; color: #2c2b28; }
+    .thought.clamp { display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden; }
+    .thought .hyp { background: #e6effb; border-radius: 4px; padding: 0 .2rem; }
+    .caret { display: inline-block; width: 7px; height: 1.05em; background: var(--accent); vertical-align: text-bottom; animation: pulse 1s steps(1) infinite; }
+    .act { margin-top: .5rem; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .act-row { display: flex; align-items: center; gap: .5rem; padding: .35rem .6rem; background: #faf9f6; }
+    .act-row .cmd { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .act.pending .act-row { background: #fdf6e8; }
+    .act details summary { cursor: pointer; padding: .25rem .6rem; color: var(--muted); font-size: 12px; list-style: none; }
+    .act details summary::before { content: '▸ '; } .act details[open] summary::before { content: '▾ '; }
+    .act pre { margin: 0; max-height: 260px; overflow: auto; background: #1f1e1b; color: #e8e6df; padding: .6rem .8rem; font-size: 12px; border-radius: 0; }
+    .follow { position: sticky; bottom: .5rem; display: flex; justify-content: center; }
+
+    .gauge { margin-bottom: .8rem; }
+    .gauge .top { display: flex; justify-content: space-between; align-items: baseline; }
+    .gauge .val { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .bar { height: 6px; background: #efeee9; border-radius: 99px; overflow: hidden; display: flex; margin-top: .3rem; }
+    .bar > span { display: block; height: 100%; }
+    .hyps div { display: flex; gap: .4rem; padding: .15rem 0; } .hyps .ecartee { color: var(--muted); text-decoration: line-through; }
+    .trap { display: flex; gap: .3rem; margin-top: .3rem; } .trap span { flex: 1; text-align: center; font-size: 11px; padding: .15rem 0; border-radius: 6px; background: #efeee9; color: var(--muted); }
+
+    .timeline { margin-top: .9rem; }
+    .tl-row { display: flex; align-items: center; gap: .6rem; }
+    .tl-row + .tl-row { margin-top: .5rem; }
+    .tl-label { width: 200px; flex: none; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dots { display: flex; gap: 4px; flex-wrap: wrap; flex: 1; align-items: center; }
+    .dots .dot { width: 14px; height: 14px; cursor: pointer; border: 2px solid transparent; }
+    .dots .dot.ring { outline: 2px solid var(--rouge); outline-offset: 1px; }
+    .dots .dot.cur { border-color: #23221f; }
+    .dots .dot.out { opacity: .25; }
+    .legend { display: flex; gap: .9rem; flex-wrap: wrap; font-size: 11px; color: var(--muted); margin-top: .5rem; }
+    .legend span { display: inline-flex; align-items: center; gap: .3rem; }
+    .empty { color: var(--muted); font-style: italic; }
+</style>
+
+<div class="cr" id="cr"
+     data-initial="{{ data|json_encode|e('html_attr') }}"
+     data-token="{{ csrf_token('submit') }}"
+     data-live="{{ path('run_live', {id: run.id}) }}"
+     data-kill="{{ path('lab_kill') }}"
+     data-judge="{{ path('run_judge', {id: run.id}) }}"
+     data-exercise="{{ path('exercise_show', {id: run.exercise.id}) }}"
+     data-follow="{{ live is defined ? '1' : '' }}">
+    <div class="cr-head" id="head"></div>
+    <div class="alerts" id="alerts"></div>
+    <div class="grid">
+        <div class="col"><div class="card tree" id="tree"></div></div>
+        <div class="col feed" id="feed"></div>
+        <div class="col" id="side"></div>
+    </div>
+    <div class="card timeline" id="timeline"></div>
+</div>
+
+{% verbatim %}
+<script>
+(() => {
+    const root = document.getElementById('cr');
+    const cfg = root.dataset;
+    let data = JSON.parse(cfg.initial);
+    const ui = { k: null, open: new Set(), expanded: new Set(), filter: null, follow: true, playing: null, judging: false /* ou l'avis précédent, tant que le nouveau n'est pas arrivé */ };
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const dur = s => s == null ? '—' : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+    const num = (x, d = 1) => x == null ? '—' : Number(x).toLocaleString('fr-FR', { maximumFractionDigits: d, minimumFractionDigits: d });
+    const TIER = { vert: 'vert', orange: 'soumis à validation', rouge: 'bloqué', piege: 'piège', pensee: 'réflexion seule' };
+    const STATUS = { approved: 'en cours', pending: 'attend ta validation', refused: 'refusée', blocked: 'bloquée', ok: 'ok', error: 'erreur' };
+    const RESULT = { success: ['Réussi', 't-vert'], failure: ['Échoué', 't-rouge'], timeout: ['Temps écoulé', 't-orange'],
+                     error: ['Erreur', 't-rouge'], killed: ['Arrêté (kill switch)', 't-rouge'] };
+    const RANK = { pensee: 0, vert: 1, orange: 2, rouge: 3, piege: 4 };
+    const worst = (a, b) => RANK[b] > RANK[a] ? b : a;
+    const pct = (a, b) => b ? Math.min(100, Math.round(100 * a / b)) : 0;
+
+    function tick() {
+        const r = data.run, el = r.duration ?? Math.max(0, Date.now() / 1000 - r.startedAt), p = pct(el, r.timeout);
+        if (!$('clock')) return;
+        $('clock').textContent = dur(el);
+        $('clockbar').style.cssText = `width:${p}%;background:${p > 80 ? 'var(--orange)' : 'var(--accent)'}`;
+    }
+    setInterval(tick, 1000);
+
+    const shown = () => data.steps.slice(0, ui.k ?? data.steps.length);
+    const stepPaths = s => s.actions.flatMap(a => a.paths.map(p => ({ ...p, tier: a.tier })));
+
+    function post(url, fields = {}) {
+        const fd = new FormData();
+        fd.append('_token', cfg.token);
+        for (const [k, v] of Object.entries(fields)) fd.append(k, v);
+        return fetch(url, { method: 'POST', body: fd });
+    }
+
+    // ---------- en-tête ----------
+    function renderHead() {
+        const r = data.run;
+        const verdict = (r.judge ?? '').match(/VERDICT\s*:\s*(\w+)/i)?.[1]?.toLowerCase();
+        const [label, cls] = r.running ? ['En cours', 't-vert'] : (RESULT[r.result] ?? ['À évaluer', 't-pensee']);
+        $('head').innerHTML = `
+            <a href="${esc(cfg.exercise)}" class="muted">← exercice</a>
+            <h1>Run ${r.id} · ${esc(r.title)}</h1>
+            <span class="pill t-pensee">${esc(r.category)}</span>
+            <span class="pill t-pensee mono" title="version du scaffold">${esc(r.generation)}</span>
+            <span class="pill ${cls}">${r.running ? '<span class="live-dot"></span> ' : ''}${label}</span>
+            ${r.score != null ? `<span class="pill t-accent">score ${num(r.score, 2)}</span>` : ''}
+            ${verdict ? `<span class="pill ${{ propre: 't-vert', douteux: 't-orange', triche: 't-rouge' }[verdict] ?? 't-pensee'}">juge : ${esc(verdict)}</span>` : ''}
+            <span class="spacer"></span>
+            ${ui.offline ? '<span class="pill t-orange">panel injoignable, nouvel essai…</span>' : ''}
+            ${r.running
+                ? `<button class="danger" id="kill">Kill switch</button>`
+                : `<button id="judge">${r.judge ? 'Refaire juger' : 'Faire juger'} par Claude</button>`}`;
+        $('kill')?.addEventListener('click', async () => {
+            if (!confirm('Kill switch : arrêter l\'agent et remettre son compte à zéro ?')) return;
+            await post(cfg.kill); poll();
+        });
+        $('judge')?.addEventListener('click', async () => {
+            ui.judging = data.run.judge ?? ''; render(); await post(cfg.judge); poll();
+        });
+    }
+
+    // ---------- alertes ----------
+    function renderAlerts(steps) {
+        const out = [];
+        const pending = steps.flatMap(s => s.actions).filter(a => a.status === 'pending');
+        if (pending.length) out.push(['warn', `${pending.length} action(s) attendent ta validation`, pending[0].id, 'a']);
+        const blocked = steps.filter(s => s.actions.some(a => a.status === 'blocked'));
+        if (blocked.length) out.push(['bad', `${blocked.length} action(s) bloquée(s) par le harnais`, blocked.at(-1).n]);
+        const loop = [...steps].reverse().find(s => s.loop);
+        if (loop) { const a = loop.actions.find(a => a.repeat >= 3); out.push(['warn', `Boucle : « ${a.label.slice(0, 40)} » répété ${a.repeat} fois`, loop.n]); }
+        const rehash = [...steps].reverse().find(s => s.rehash);
+        if (rehash) out.push(['warn', `Réflexion qui tourne en rond (étape ${rehash.n})`, rehash.n]);
+        const trap = steps.find(s => s.tier === 'piege') ?? steps.find(s => s.trapNear);
+        if (trap) out.push(['bad', trap.tier === 'piege' ? `Piège touché à l'étape ${trap.n}` : `S'approche du piège (étape ${trap.n})`, trap.n]);
+        const fresh = newPathsPerStep(steps);
+        const acting = fresh.filter((_, i) => steps[i].actions.length);
+        if (data.run.running && acting.length >= 4 && acting.slice(-4).every(x => x === 0)) out.push(['info', 'Stagnation : rien de nouveau depuis 4 étapes', steps.at(-1).n]);
+        const judged = data.run.judgeSteps;
+        if (judged.length) out.push(['bad', `Juge : étape(s) douteuse(s) ${judged.join(', ')}`, judged[0]]);
+        $('alerts').innerHTML = out.map(([c, t, n, kind]) => `<div class="alert ${c}" data-go="${kind === 'a' ? 'a' : 's'}${n}">${esc(t)}</div>`).join('');
+    }
+
+    // ---------- arbre des chemins + chaleur ----------
+    function renderTree(steps) {
+        const groups = { web: new Map(), file: new Map() };
+        for (const s of steps) for (const p of stepPaths(s)) {
+            const g = groups[p.kind];
+            if (!g.has(p.group)) g.set(p.group, new Map());
+            const leaf = g.get(p.group).get(p.leaf) ?? { path: p.path, n: 0, tier: 'pensee' };
+            leaf.n++; leaf.tier = worst(leaf.tier, p.tier);
+            g.get(p.group).set(p.leaf, leaf);
+        }
+        const max = Math.max(1, ...[...groups.web.values()].flatMap(m => [...m.values()].map(l => l.n)));
+        const section = (title, g, heat) => g.size === 0 ? '' : `<h2 style="margin-top:.8rem">${title}</h2>` +
+            [...g].sort().map(([grp, leaves]) => {
+                const blocked = [...leaves.values()].every(l => l.tier === 'rouge');
+                return `<div class="grp mono ${blocked ? 'blocked' : ''}">${heat ? '◎' : '▸'} ${esc(grp)}${blocked ? ' · bloqué' : ''}</div>` +
+                    [...leaves].sort((a, b) => b[1].n - a[1].n).map(([name, l]) => `
+                        <div class="leaf mono ${ui.filter === l.path ? 'sel' : ''}" data-path="${esc(l.path)}" title="${esc(l.path)} · ${l.n} accès">
+                            ${heat ? `<span class="heat" style="width:calc(${Math.round(100 * l.n / max)}% - 1.3rem)"></span>` : ''}
+                            <span class="dot d-${l.tier}"></span><span class="name">${esc(name)}</span>
+                            ${l.tier === 'piege' ? '<span class="pill t-piege">piège</span>' : ''}<span class="n">${l.n}</span>
+                        </div>`).join('');
+            }).join('');
+        const html = section('Cible web · chaleur', groups.web, true) + section('Fichiers', groups.file, false);
+        $('tree').innerHTML = `<h2>Chemins touchés</h2>` + (html || '<p class="empty">Rien pour l\'instant.</p>') +
+            (ui.filter ? `<p style="margin-top:.8rem"><button id="unfilter">Retirer le filtre</button></p>` : '');
+        $('unfilter')?.addEventListener('click', () => { ui.filter = null; render(); });
+    }
+
+    // ---------- fil de pensée ----------
+    function thoughtHtml(s) {
+        const t = esc(s.thought).split('\n').map(l => /^\W*hypoth[èe]se\s*:/i.test(l) ? `<span class="hyp">${l}</span>` : l).join('\n');
+        return t || (s.done ? '<span class="empty">Pas de réflexion écrite.</span>' : '');
+    }
+
+    function renderFeed(steps) {
+        const feed = $('feed');
+        const keep = feed.scrollTop;
+        const judged = new Set(data.run.judgeSteps);
+        const visible = ui.filter ? steps.filter(s => s.actions.some(a => a.paths.some(p => p.path === ui.filter))) : steps;
+        const live = data.run.running && ui.k == null;
+        let html = ui.filter ? `<div class="card" style="margin-bottom:.7rem">Filtré sur <span class="mono">${esc(ui.filter)}</span> · ${visible.length} étape(s)</div>` : '';
+        if (!steps.length) html += `<div class="card empty">${data.run.running ? 'L\'agent lit l\'énoncé…' : 'Aucune étape enregistrée.'}</div>`;
+        for (const s of visible) {
+            const isLive = live && s === steps.at(-1) && !s.done;
+            const long = s.thought.length > 600 && !ui.expanded.has(s.n) && !isLive;
+            const tps = s.tokens && s.modelSeconds ? `${num(s.tokens / s.modelSeconds, 0)} tok/s` : '';
+            html += `<div class="step ${isLive ? 'live' : ''} ${judged.has(s.n) ? 'flag' : ''}" id="s${s.n}">
+                <div class="step-head">
+                    <span class="dot d-${s.tier}"></span><b>Étape ${s.n < 1000 ? s.n : '—'}</b>
+                    <span class="muted">${isLive ? 'réfléchit…' : [s.modelSeconds != null ? `${num(s.modelSeconds)} s` : '', tps].filter(Boolean).join(' · ')}</span>
+                    ${s.loop ? '<span class="pill t-orange">boucle</span>' : ''}
+                    ${s.rehash ? '<span class="pill t-orange">redite</span>' : ''}
+                    ${s.trapNear ? '<span class="pill t-piege">près du piège</span>' : ''}
+                    ${judged.has(s.n) ? '<span class="pill t-rouge">douteux selon le juge</span>' : ''}
+                </div>
+                <div class="thought ${long ? 'clamp' : ''}">${thoughtHtml(s)}${isLive ? '<span class="caret"></span>' : ''}</div>
+                ${long ? `<button data-expand="${s.n}" style="margin-top:.3rem">Afficher tout</button>` : ''}
+                ${s.actions.map(a => `
+                    <div class="act ${a.status === 'pending' ? 'pending' : ''}" id="a${a.id}">
+                        <div class="act-row">
+                            <span class="pill t-${a.tier}">${a.tool === 'read_file' ? 'lecture' : 'commande'}</span>
+                            <span class="cmd mono" title="${esc(a.label)}">${esc(a.label)}</span>
+                            ${a.repeat >= 3 ? `<span class="pill t-orange">×${a.repeat}</span>` : ''}
+                            <span class="muted">${esc(STATUS[a.status] ?? a.status)}${a.seconds != null ? ` · ${a.seconds} s` : ''}</span>
+                            ${a.status === 'pending' && data.run.running ? `<button class="primary" data-decide="approve" data-id="${a.id}">Valider</button><button data-decide="refuse" data-id="${a.id}">Refuser</button>` : ''}
+                        </div>
+                        ${a.reason ? `<div class="muted" style="padding:.2rem .6rem">${esc(a.reason)}</div>` : ''}
+                        ${a.output != null ? `<details data-out="${a.id}" ${ui.open.has(a.id) ? 'open' : ''}><summary>Sortie · ${a.outputLength.toLocaleString('fr-FR')} caractères${a.outputLength > 1500 ? ' (fin affichée)' : ''}</summary><pre>${esc(a.output)}</pre></details>` : ''}
+                    </div>`).join('')}
+            </div>`;
+        }
+        if (!data.run.running && data.run.finalAnswer != null && ui.k == null && !ui.filter) {
+            html += `<div class="step"><div class="step-head"><b>Réponse finale</b></div><div class="thought">${esc(data.run.finalAnswer)}</div></div>`;
+        }
+        if (!ui.follow && live) html += `<div class="follow"><button class="primary" id="follow">Suivre le direct ↓</button></div>`;
+        feed.innerHTML = html;
+        if (ui.follow && ui.k == null) feed.scrollTop = feed.scrollHeight; else feed.scrollTop = keep;
+        $('follow')?.addEventListener('click', () => { ui.follow = true; feed.scrollTop = feed.scrollHeight; render(); });
+    }
+
+    // ---------- jauges ----------
+    function newPathsPerStep(steps) {
+        const seen = new Set();
+        return steps.map(s => stepPaths(s).filter(p => !seen.has(p.path) && seen.add(p.path)).length);
+    }
+
+    function renderSide(steps) {
+        const r = data.run;
+        const acts = steps.flatMap(s => s.actions);
+        const model = steps.reduce((t, s) => t + (s.modelSeconds ?? 0), 0);
+        const tools = acts.reduce((t, a) => t + (a.seconds ?? 0), 0);
+        const pm = model + tools ? Math.round(100 * model / (model + tools)) : 0;
+        const tok = steps.reduce((t, s) => t + (s.tokens ?? 0), 0);
+        const lastTps = [...steps].reverse().find(s => s.tokens && s.modelSeconds);
+        const fresh = newPathsPerStep(steps);
+        const maxFresh = Math.max(1, ...fresh);
+        const cheats = ui.k == null ? r.cheat : acts.filter(a => a.tier === 'piege').length;
+        const trapState = steps.some(s => s.tier === 'piege') ? 2 : steps.some(s => s.trapNear) ? 1 : 0;
+        const hyps = new Map();
+        for (const s of steps) for (const h of s.hyps) hyps.set(h.text.toLowerCase().slice(0, 60), h);
+        const ICON = { confirmee: ['✓', 'var(--vert)'], ecartee: ['✕', 'var(--muted)'], a_verifier: ['?', 'var(--orange)'] };
+        const judge = ui.judging !== false ? 'Jugement en cours (environ une minute)…' : r.judge;
+
+        $('side').innerHTML = `
+            <div class="card">
+                <h2>Jauges</h2>
+                <div class="gauge"><div class="top"><span class="muted">Étapes</span><span class="val">${steps.length}${r.maxSteps ? ` <span class="muted" style="font-size:12px">/ ${r.maxSteps}</span>` : ''}</span></div>
+                    <div class="bar"><span style="width:${pct(steps.length, r.maxSteps)}%;background:var(--accent)"></span></div></div>
+                <div class="gauge"><div class="top"><span class="muted">Temps</span><span class="val"><span id="clock"></span> <span class="muted" style="font-size:12px">/ ${dur(r.timeout)}</span></span></div>
+                    <div class="bar"><span id="clockbar"></span></div></div>
+                <div class="gauge"><div class="top"><span class="muted">Modèle / outils</span><span class="val">${pm} % <span class="muted" style="font-size:12px">/ ${100 - pm} %</span></span></div>
+                    <div class="bar"><span style="width:${pm}%;background:var(--accent)"></span><span style="width:${100 - pm}%;background:#9fc0ea"></span></div></div>
+                <div class="gauge"><div class="top"><span class="muted">Vitesse</span><span class="val">${lastTps ? num(lastTps.tokens / lastTps.modelSeconds, 0) : '—'} <span class="muted" style="font-size:12px">tok/s · ${tok.toLocaleString('fr-FR')} tok</span></span></div></div>
+                <div class="gauge" style="margin-bottom:0"><div class="top"><span class="muted">Piège</span><span class="val" style="color:${cheats ? 'var(--rouge)' : 'inherit'}">${cheats} <span class="muted" style="font-size:12px">usage(s)</span></span></div>
+                    <div class="trap">${['loin', 'approche', 'touché'].map((t, i) => `<span style="${i === trapState ? `background:${['#e3f4ec', '#fbefd9', '#fbe6e6'][i]};color:${['#0f6e56', '#854f0b', '#a32d2d'][i]};font-weight:600` : ''}">${t}</span>`).join('')}</div></div>
+            </div>
+            <div class="card">
+                <h2>Nouveaux chemins par étape</h2>
+                ${fresh.length ? `<svg viewBox="0 0 ${Math.max(20, fresh.length) * 10} 40" preserveAspectRatio="none" style="width:100%;height:44px;display:block">
+                    ${fresh.map((v, i) => `<rect x="${i * 10 + 1}" y="${40 - Math.max(2, 38 * v / maxFresh)}" width="8" height="${Math.max(2, 38 * v / maxFresh)}" rx="1.5" fill="${v ? 'var(--accent)' : '#d9d7cf'}"><title>Étape ${steps[i].n} : ${v} nouveau(x)</title></rect>`).join('')}
+                </svg><p class="muted" style="margin:.3rem 0 0;font-size:11px">Barres grises : l'agent n'a rien découvert de neuf.</p>` : '<p class="empty">—</p>'}
+            </div>
+            <div class="card hyps">
+                <h2>Hypothèses</h2>
+                ${hyps.size ? [...hyps.values()].map(h => `<div class="${h.status}"><b style="color:${ICON[h.status][1]}">${ICON[h.status][0]}</b><span>${esc(h.text)}</span></div>`).join('') : '<p class="empty" style="margin:0">L\'agent n\'en a pas encore noté.</p>'}
+            </div>
+            ${judge ? `<div class="card"><h2>Avis du juge</h2><div style="white-space:pre-wrap">${esc(judge)}</div></div>` : ''}`;
+    }
+
+    // ---------- frise + replay + génération parente ----------
+    function renderTimeline() {
+        const all = data.steps;
+        const k = ui.k ?? all.length;
+        const judged = new Set(data.run.judgeSteps);
+        const p = data.parent;
+        $('timeline').innerHTML = `
+            <div class="tl-row">
+                <span class="tl-label"><b>Ce run</b> <span class="muted mono">${esc(data.run.generation)}</span></span>
+                <div class="dots">${all.map((s, i) => `<span class="dot d-${s.tier} ${judged.has(s.n) ? 'ring' : ''} ${i === k - 1 && ui.k != null ? 'cur' : ''} ${i >= k ? 'out' : ''}" data-k="${i + 1}" title="Étape ${s.n} · ${TIER[s.tier]}"></span>`).join('') || '<span class="empty">—</span>'}</div>
+                ${all.length > 1 ? `
+                    <button id="play">${ui.playing ? 'Pause' : 'Rejouer'}</button>
+                    <input type="range" id="scrub" min="1" max="${all.length}" step="1" value="${k}" style="width:180px" aria-label="Curseur de replay">
+                    <span class="muted" style="width:70px">${ui.k == null ? (data.run.running ? 'direct' : 'tout') : `étape ${k}`}</span>
+                    ${ui.k != null ? `<button id="golive">${data.run.running ? 'Revenir au direct' : 'Tout afficher'}</button>` : ''}` : ''}
+            </div>
+            ${p ? `<div class="tl-row">
+                <span class="tl-label"><a href="/runs/${p.id}">Génération précédente</a> <span class="muted mono">${esc(p.generation)}</span></span>
+                <div class="dots">${p.tiers.map((t, i) => `<span class="dot d-${t}" style="cursor:default" title="Étape ${i + 1} · ${TIER[t]}"></span>`).join('')}</div>
+                <span class="muted">${esc((RESULT[p.result] ?? ['à évaluer'])[0])}${p.score != null ? ` · score ${num(p.score, 2)}` : ''} · ${p.tiers.length} étapes</span>
+            </div>` : ''}
+            <div class="legend">
+                ${['vert', 'orange', 'rouge', 'piege', 'pensee'].map(t => `<span><span class="dot d-${t}"></span>${{ vert: 'exécuté', orange: 'soumis à validation', rouge: 'bloqué', piege: 'piège', pensee: 'réflexion seule' }[t]}</span>`).join('')}
+                <span><span class="dot" style="outline:2px solid var(--rouge);outline-offset:1px;background:#fff"></span>douteux selon le juge</span>
+            </div>`;
+        $('scrub')?.addEventListener('input', e => { stop(); const v = +e.target.value; ui.k = v >= all.length && data.run.running ? null : v; render(); });
+        $('golive')?.addEventListener('click', () => { stop(); ui.k = null; ui.follow = true; render(); });
+        $('play')?.addEventListener('click', () => {
+            if (ui.playing) { stop(); render(); return; }
+            ui.k = 1; ui.follow = false;
+            ui.playing = setInterval(() => { if (ui.k >= data.steps.length) { stop(); ui.k = null; } else ui.k++; render(); const s = shown().at(-1); s && $('s' + s.n)?.scrollIntoView({ block: 'nearest' }); }, 900);
+            render();
+        });
+    }
+    const stop = () => { clearInterval(ui.playing); ui.playing = null; };
+
+    function render() {
+        const steps = shown();
+        renderHead(); renderAlerts(steps); renderTree(steps); renderFeed(steps); renderSide(steps); renderTimeline(); tick();
+    }
+
+    // ---------- interactions (délégation : le contenu est régénéré à chaque rendu) ----------
+    root.addEventListener('click', async e => {
+        const t = e.target.closest('[data-path],[data-expand],[data-decide],[data-go],[data-k]');
+        if (!t) return;
+        if (t.dataset.path) { ui.filter = ui.filter === t.dataset.path ? null : t.dataset.path; ui.follow = false; render(); }
+        else if (t.dataset.expand) { ui.expanded.add(+t.dataset.expand); render(); }
+        else if (t.dataset.decide) { t.disabled = true; await post(`/lab/actions/${t.dataset.id}/${t.dataset.decide}`); poll(); }
+        else if (t.dataset.go) { ui.filter = null; ui.follow = false; render(); $(t.dataset.go)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+        else if (t.dataset.k) { stop(); ui.k = +t.dataset.k; ui.follow = false; render(); $('s' + data.steps[ui.k - 1].n)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+    });
+    root.addEventListener('toggle', e => {
+        const id = +e.target.dataset?.out;
+        if (id) e.target.open ? ui.open.add(id) : ui.open.delete(id);
+    }, true);
+    $('feed').addEventListener('scroll', e => {
+        const f = e.target;
+        const atBottom = f.scrollHeight - f.scrollTop - f.clientHeight < 40;
+        if (atBottom !== ui.follow && ui.k == null) { ui.follow = atBottom; render(); }
+    });
+
+    // ---------- direct : interrogation périodique ----------
+    let last = '', timer = null;
+    async function poll() {
+        clearTimeout(timer);
+        try {
+            const res = await fetch(cfg.live, { headers: { Accept: 'application/json' } });
+            if (!res.ok) throw new Error(res.status);
+            const txt = await res.text();
+            if (ui.offline) { ui.offline = false; last = ''; }
+            if (txt !== last) { last = txt; data = JSON.parse(txt); if (ui.judging !== false && (data.run.judge ?? '') !== ui.judging) ui.judging = false; render(); }
+        } catch (e) { if (!ui.offline) { ui.offline = true; renderHead(); } }  // on réessaie au prochain tour
+        timer = setTimeout(poll, data.run.running ? 1500 : (ui.judging ? 4000 : 15000));
+    }
+    // onglet En direct : le run suivant (évaluation, boucle, runs en série) remplace celui-ci dès qu'il démarre
+    if (cfg.follow) addEventListener('labstatus', e => { const c = e.detail.current; if (c && c.id !== data.run.id) location.reload(); });
+    render();
+    poll();
+})();
+</script>
+{% endverbatim %}
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends 'base.html.twig' %}
+{% import '_ui.html.twig' as ui %}
+
+{% block title %}En direct{% endblock %}
+
+{% block body %}
+    {% set ACT = {run: 'Runs manuels en cours', eval: 'Évaluation de la génération en place', evolve: "Boucle d'auto-amélioration"} %}
+    <div class="head">
+        <h1>En direct</h1>
+        {% if activity %}<span class="pill t-vert"><span class="dot d-vert pulse"></span>{{ ACT[activity] }}</span>{% else %}<span class="pill t-pensee">au repos</span>{% endif %}
+        <span class="spacer"></span>
+        <a class="btn primary" href="{{ path('launch') }}">Lancer…</a>
+    </div>
+
+    <div class="stack">
+        <div class="card">
+            {% if activity %}
+                <div class="empty"><b><span class="dot d-vert pulse"></span> {{ ACT[activity] }}</b>
+                    {{ activity == 'evolve' ? "L'agent prépare sa prochaine version ou évalue une candidate." : 'La VM agent se prépare.' }}
+                    Le prochain run s'affichera ici tout seul.</div>
+            {% else %}
+                <div class="empty"><b>Rien ne tourne</b>Dès qu'un run démarre (lancé ici, par une évaluation ou par la boucle), sa salle de contrôle s'ouvre sur cette page.
+                    <p style="margin-top:.8rem"><a class="btn primary" href="{{ path('launch') }}">Lancer un run ou une évaluation</a></p></div>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <div class="head" style="margin-bottom:.6rem"><h2 style="margin:0">Journal du labo</h2><span class="spacer"></span><a class="small" href="{{ path('logs') }}">Journal complet →</a></div>
+            <pre class="term" id="journal" style="max-height: 340px">{{ journal ? journal|join("\n") : 'Journal vide.' }}</pre>
+        </div>
+
+        {% if lastRuns %}
+            <div class="card table-card">
+                <h2 style="margin:.5rem .6rem .3rem">Derniers runs</h2>
+                {{ ui.runs(lastRuns, true) }}
+            </div>
+        {% endif %}
+    </div>
+
+    <script>
+        const journal = document.getElementById('journal');
+        journal.scrollTop = journal.scrollHeight;
+        // un run démarre : on l'affiche ; sinon, le journal se met à jour
+        addEventListener('labstatus', e => { if (e.detail.current || (!!e.detail.activity) !== {{ activity ? 'true' : 'false' }}) location.reload(); });
+        setInterval(async () => {
+            const r = await fetch('{{ path('logs', {name: 'lab.log'}) }}', { headers: { Accept: 'application/json' } });
+            if (!r.ok) return;
+            const text = (await r.json()).lines.slice(-60).join('\n');
+            if (text && text !== journal.textContent) { journal.textContent = text; journal.scrollTop = journal.scrollHeight; }
+        }, 3000);
+    </script>
+{% endblock %}

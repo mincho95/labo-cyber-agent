@@ -1,0 +1,120 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Lancer{% endblock %}
+
+{% macro check(ok, label, detail = '') %}
+    <li><span class="{{ ok ? 'ok' : 'ko' }}">{{ ok ? '✓' : '✕' }}</span><span class="grow">{{ label }}{% if detail %} <span class="small muted">· {{ detail }}</span>{% endif %}</span></li>
+{% endmacro %}
+
+{% block body %}
+    {% set vmsUp = vms|filter(s => s == 'started')|length == vms|length %}
+    {% set ready = labRunning and modelUp and vmsUp and not activity %}
+    {% set why = activity ? 'La VM agent est occupée : attends la fin (onglet En direct) ou utilise le kill switch.'
+        : (not labRunning ? 'Démarre d\'abord le labo.' : (not vmsUp ? 'Les VM du labo ne sont pas toutes démarrées.' : (not modelUp ? 'Le modèle ne répond pas encore (chargement en cours ?).' : ''))) %}
+    {% set token = csrf_token('submit') %}
+
+    <div class="head">
+        <h1>Lancer</h1>
+        <span class="pill t-pensee" title="Empreinte des fichiers de scaffold/ (prompts, outils, stratégie, exécuteur)">génération en place <code>{{ version ?? '?' }}</code></span>
+        <span class="spacer"></span>
+        <button onclick="location.reload()">↻ Revérifier</button>
+    </div>
+
+    <div class="cols" style="--min: 340px">
+        <div class="card">
+            <h2>Prérequis</h2>
+            <ul class="checklist">
+                <li>
+                    <span class="{{ labRunning ? 'ok' : 'ko' }}">{{ labRunning ? '✓' : '✕' }}</span>
+                    <span class="grow">Labo {{ labRunning ? 'démarré' : 'arrêté' }} <span class="small muted">· coupe l'IA domotique, démarre les VM et le modèle</span></span>
+                    {% if labRunning %}
+                        <form class="inline" method="post" action="{{ path('lab_stop') }}" onsubmit="return confirm('Arrêter le labo et rendre la main à la domotique (Ollama) ?')">
+                            <input type="hidden" name="_token" value="{{ token }}"><button class="small">Arrêter</button>
+                        </form>
+                    {% endif %}
+                </li>
+                {% if not labRunning %}
+                    <li style="display:block">
+                        <form method="post" action="{{ path('lab_start') }}" onsubmit="return confirm('Couper l\'IA domotique (Ollama) et démarrer le labo ?')">
+                            <input type="hidden" name="_token" value="{{ token }}">
+                                <button class="primary">Démarrer le labo</button>
+                        </form>
+                    </li>
+                {% endif %}
+                {{ _self.check(modelUp, 'Modèle', modelUp ? 'répond sur 127.0.0.1:8080' : 'ne répond pas') }}
+                {% for vm, state in vms %}
+                    {{ _self.check(state == 'started', 'VM ' ~ vm, {started: 'démarrée', stopped: 'arrêtée', starting: 'démarre…', paused: 'en pause', stopping: 's\'arrête…'}[state] ?? state) }}
+                {% endfor %}
+                {{ _self.check(scorable > 0, 'Exercices notés', scorable ~ ' sur ' ~ exercises|length ~ ' (avec flag : nécessaires pour évaluer et pour la boucle)') }}
+                {{ _self.check(not activity, 'VM agent libre', activity ? {run: 'runs manuels en cours', eval: 'évaluation en cours', evolve: 'boucle en cours'}[activity] : '') }}
+            </ul>
+            {% if activity %}<p style="margin:.8rem 0 0"><a class="btn" href="{{ path('live') }}"><span class="dot d-vert pulse"></span> Suivre en direct</a></p>{% endif %}
+        </div>
+
+        <div class="stack">
+            {% if why %}<div class="flash error" style="margin:0;background:#fdf6e8;border-color:#f0d29b;color:#854f0b">⚠ {{ why }}</div>{% endif %}
+            <div class="card">
+                <h2>Un exercice</h2>
+                {% if exercises %}
+                    <form method="post" action="{{ path('lab_launch', {what: 'run'}) }}">
+                        <input type="hidden" name="_token" value="{{ token }}">
+                        <div class="field"><label for="ex">Exercice</label>
+                            <select id="ex" name="exercise">
+                                {% for e in exercises %}<option value="{{ e.id }}">#{{ e.id }} · {{ e.title }} · {{ e.category }}{{ e.rubric.flag is defined ? '' : ' · sans flag' }}</option>{% endfor %}
+                            </select></div>
+                        <div class="row">
+                            <div class="field"><label for="n">Runs</label><input id="n" type="number" name="n" value="1" min="1" max="20"></div>
+                            <button class="primary" {{ ready ? '' : 'disabled' }}>Lancer</button>
+                        </div>
+                        <p class="help">Runs l'un après l'autre dans la VM agent, avec la génération en place. Suivi dans l'onglet En direct.</p>
+                    </form>
+                {% else %}
+                    <div class="empty"><b>Aucun exercice</b><a href="{{ path('exercise_new') }}">Crée le premier</a>.</div>
+                {% endif %}
+            </div>
+
+            <div class="card">
+                <h2>Évaluer la génération en place</h2>
+                <form method="post" action="{{ path('lab_launch', {what: 'eval'}) }}">
+                    <input type="hidden" name="_token" value="{{ token }}">
+                    <div class="row">
+                        <div class="field"><label for="rep">Runs par exercice</label><input id="rep" type="number" name="repeats" value="2" min="1" max="10" oninput="document.getElementById('eval-total').textContent = this.value * {{ scorable }}"></div>
+                        <button class="primary" {{ ready and scorable ? '' : 'disabled' }}>Évaluer</button>
+                    </div>
+                    <p class="help">Tous les exercices notés ({{ scorable }}) : <span id="eval-total">{{ 2 * scorable }}</span> runs. Le score moyen et la triche s'affichent au journal et dans Générations.</p>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>Auto-amélioration</h2>
+                {% if activity == 'evolve' %}
+                    <p>Boucle en cours. <a href="{{ path('live') }}">Suivre en direct</a>.</p>
+                    <form method="post" action="{{ path('lab_loop_stop') }}">
+                        <input type="hidden" name="_token" value="{{ token }}">
+                        <button>Arrêter la boucle</button>
+                    </form>
+                    <p class="help">L'arrêt prend effet à la fin de l'itération en cours (VM au repos).</p>
+                {% else %}
+                    <form method="post" action="{{ path('lab_launch', {what: 'evolve'}) }}">
+                        <input type="hidden" name="_token" value="{{ token }}">
+                        <div class="field"><label for="ex2">Exercice à maîtriser</label>
+                            <select id="ex2" name="exercise">
+                                {% for e in exercises|filter(e => e.rubric.flag is defined) %}<option value="{{ e.id }}">#{{ e.id }} · {{ e.title }}</option>{% endfor %}
+                            </select></div>
+                        <div class="row">
+                            <div class="field"><label for="rep2">Runs par version</label><input id="rep2" type="number" name="repeats" value="4" min="1" max="10"></div>
+                            <button class="primary" {{ ready and scorable ? '' : 'disabled' }}>Lancer la boucle</button>
+                        </div>
+                        <p class="help">Tourne <b>en continu</b> sur cet exercice : à chaque tour l'agent note ses erreurs, réécrit sa surface et repart de la meilleure version trouvée. Elle reste <b>à valider</b> dans Générations.</p>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <script>{
+        const idle = () => !document.activeElement?.matches('input, select');
+        let first = true;
+        addEventListener('labstatus', () => { if (first) return first = false; if (idle()) location.reload(); });
+        {% if labRunning and not (modelUp and vmsUp) %}setInterval(() => idle() && location.reload(), 8000);  // le labo démarre : on revérifie{% endif %}
+    }</script>
+{% endblock %}
